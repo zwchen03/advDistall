@@ -1,0 +1,97 @@
+# 数据配置
+data:
+  # 数据路径
+  patches_img_dir: "/data/czw/dataset/trident_process/20x_256px_0px_overlap/patches_img"
+  fm_features_dir: "/data/czw/dataset/trident_process/20x_256px_0px_overlap"   
+  metadata_path: "metadata/nationwidechildrens.org_clinical_patient_brca.txt"
+  # Patch参数
+  patch_size: 256
+  magnification: 20  # 20x倍率
+  
+# Foundation Model特征维度
+features:
+  uni_v2_dim: 1536      # UNI v2-h
+  phikon_v2_dim: 1024   # Phikon v2
+  virchow_v2_dim: 2560  # Virchow v2
+  compressed_dim: 1024   # 压缩后的统一维度
+
+# 模型配置
+models:
+  # Foundation Models列表
+  foundation_models: 
+    - uni_v2
+    - phikon_v2
+    - virchow2
+
+model:
+  # Student Model
+  student:
+    backbone: "tinyvit_21m"  # 支持: resnet18, resnet34, resnet50, resnet101, tinyvit_5m, tinyvit_11m, tinyvit_21m
+    pretrained: true
+  
+  # Adversarial Model
+  adversarial:
+    backbone: "resnet50"
+    pretrained: true
+
+# 训练配置
+training:
+  random_seed: 42
+  # 第一阶段：预训练Adversarial Model（可配置的监督信号）
+  phase1:
+    epochs: 10
+    lr: 0.0001
+    weight_decay: 0.05
+    temperature: 0.07      # 对比学习温度
+    lambda_ce: 1.0         # CE损失权重（用于训练分类层，不影响backbone）
+    train_proportion: 0.8  # 训练集比例
+    batch_size: 512
+    num_workers: 6
+    sample_ratio: 0.4      # 每个epoch只训练数据集的百分比（1.0表示全部数据）
+    
+    # 对抗训练的监督标签配置（必须配置）
+    # 每个任务指定：元数据列名、损失权重、任务名称（用于模型内部标识）
+    adversarial_tasks:
+      - name: "center"                    # 任务名称（用于模型内部标识）
+        metadata_column: "tissue_source_site"  # 元数据文件中的列名
+        lambda_weight: 1.0                # 该任务的损失权重
+      # - name: "race"
+      #   metadata_column: "race"
+      #   lambda_weight: 1.0
+    
+  # 第二阶段:蒸馏训练Student Model（tiles级别）
+  phase2:
+    epochs: 5
+    lr: 0.0001
+    weight_decay: 0.05
+    scheduler: "cosine"
+    warmup_epochs: 1
+    batch_size: 128  
+    num_workers: 6
+    train_proportion: 0.7  # 训练集比例
+    adv_grl_alpha: 0.0001  # 梯度反转强度，越大对抗效果越强
+    sample_ratio: 0.4    # 每个epoch只训练数据集的百分比（1.0表示全部数据）
+    preload_features: True  # 是否预加载所有特征到内存（需要足够内存，但可以显著加速训练）
+
+    if_use_adv_loss: True
+    if_add_data_aug: True
+    if_use_ssl_loss: True
+    # 损失权重
+    loss_weights:
+      distillation: 1.0    # 主蒸馏损失
+      adversarial: 1.0    # 对抗损失
+      ssl: 0.0001
+
+  # 早停
+  early_stopping:
+    patience: 3
+    min_delta: 0.001
+
+# 日志和保存
+logging:
+  log_dir: "logs/all_loss_config/"
+  checkpoint_dir: "res/checkpoints/all_loss_config"
+
+# 设备配置
+device:
+  gpu_ids: [0]

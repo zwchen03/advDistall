@@ -1,0 +1,28 @@
+# 数据路径配置
+data:
+  model_name: "student_tinyvit_21m_loss_all" 
+  feature_dir: "/data/czw/dataset/BRACS/20x_256px_0px_overlap/features_student_tinyvit_21m_loss_all"
+  # 特征维度
+  feature_dim: 576
+  # CSV标签文件路径
+  label_csv: "/data/czw/dataset/BRACS/20x_256px_0px_overlap/BRACS.xlsx"
+  # CSV文件中的列名配置
+  slide_id_col: "WSI Filename"      # slide ID 列名
+  label_col: "WSI label"            # 标签列名
+
+
+# MIL训练配置
+mil:
+  # 训练参数
+  epochs: 10                   # 训练轮数
+  batch_size: 4             
+  learning_rate: 0.0001     
+  weight_decay: 0.01       
+  n_runs: 5
+  random_seed: 43          
+  num_workers: 4
+  device: 3
+
+# 输出配置
+output:
+  results_dir: "./results/tinyvit_21m/student_res_tinyvit_21m_loss_all"      
